@@ -41,7 +41,7 @@
 
 // ============== PHYSICAL CONSTANTS (reference.txt robot) ==============
 
-const float WHEEL_DIAMETER_MM = 50.8;
+const float WHEEL_DIAMETER_MM = 98.425;
 const int   ENCODER_CPR = 1440;          // Measured counts per wheel revolution
 const float WHEEL_BASE_MM = 167.68;      // Distance between wheels
 const float MM_PER_COUNT = (PI * WHEEL_DIAMETER_MM) / (float)ENCODER_CPR;
@@ -75,21 +75,22 @@ const float BOTTLE_TURN_SCALE = 0.9;
 // Cascaded control: Position PID -> Adaptive Feedforward Velocity 
 
 // Outer loop: Position PID (outputs target velocity in mm/s)
-const float POS_Kp = 4.5;
+const float POS_Kp = 2.0;
 const float POS_Ki = 0.15;
 const float POS_Kd = 0.75;
 const float POS_INTEGRAL_MAX = 1000.0;
 const float MAX_PWM_FOR_VEL = 230.0;     // PWM cap used to derive max velocity
 
 // Inner loop: Adaptive feedforward velocity control
-const float INITIAL_KFF = 0.8;
+const float INITIAL_KFF = 0.41;
 const float ADAPT_RATE = 0.02;
 const float VEL_Kp = 0.375;
 
 const int SAMPLE_INTERVAL_MS = 10;
 
 // Heading control
-const float HEADING_Kp = -0.02;         // Negated vs other robot (different motor/gyro wiring)
+const float HEADING_Kp = -0.012;        // Negated vs other robot (different motor/gyro wiring)
+const float HEADING_Kd = -0.005;        // Derivative damping for path-following heading
 const float TURN_Kp = 8.5;
 const float TURN_Kd = 0.5;           // Derivative damping for turns
 const float TURN_VELOCITY = 230.0;
@@ -466,6 +467,7 @@ void followCurve() {
   unsigned long lastTime = millis();
   float lastDistForOdometry = 0;
   float distTraveled = 0;
+  float prevHdgError = 0;
 
   // Timeout: 2x expected time
   unsigned long moveTimeoutMs = (unsigned long)(CURVE_TOTAL_TIME * 2000.0);
@@ -573,9 +575,11 @@ void followCurve() {
     if (targetVel - prevTargetVel < -maxDeltaVel) targetVel = prevTargetVel - maxDeltaVel;
     prevTargetVel = targetVel;
 
-    // Heading correction: steer toward correctedHdg
+    // Heading correction: steer toward correctedHdg (PD)
     float hdgError = normalizeAngle(correctedHdg - currentHeading);
-    float hdgPct = hdgError * HEADING_Kp;
+    float hdgErrorRate = (hdgError - prevHdgError) / dt;
+    float hdgPct = hdgError * HEADING_Kp + hdgErrorRate * HEADING_Kd;
+    prevHdgError = hdgError;
     float targetVelL = targetVel * (1.0 - hdgPct);
     float targetVelR = targetVel * (1.0 + hdgPct);
 
