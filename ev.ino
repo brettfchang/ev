@@ -53,7 +53,7 @@ const float MM_PER_COUNT = (PI * WHEEL_DIAMETER_MM) / (float)ENCODER_CPR;
 // Parameter t is arc length — constant speed means uniform t progression
 
 const float CURVE_TOTAL_DIST = 7000.0;   // Total horizontal extent (mm) — 7 m
-const float CURVE_TOTAL_TIME = 6.5;      // Target traverse time (seconds)
+const float CURVE_TOTAL_TIME = 15;      // Target traverse time (seconds)
 const float CURVE_C = 609.6;              // Flat top length (mm) — 2 ft
 const float CURVE_R = 304.8;              // Corner radius (mm) — 1 ft
 const float CURVE_D = 850.0;              // Bump height (mm) — 0.85 m
@@ -75,7 +75,7 @@ const float BOTTLE_TURN_SCALE = 0.9;
 // Cascaded control: Position PID -> Adaptive Feedforward Velocity 
 
 // Outer loop: Position PID (outputs target velocity in mm/s)
-const float POS_Kp = 2.0;
+const float POS_Kp = 3.5;
 const float POS_Ki = 0.15;
 const float POS_Kd = 0.75;
 const float POS_INTEGRAL_MAX = 1000.0;
@@ -468,6 +468,7 @@ void followCurve() {
   float lastDistForOdometry = 0;
   float distTraveled = 0;
   float prevHdgError = 0;
+  bool inHeadingHold = false;
 
   // Timeout: 2x expected time
   unsigned long moveTimeoutMs = (unsigned long)(CURVE_TOTAL_TIME * 2000.0);
@@ -566,14 +567,16 @@ void followCurve() {
     if (targetVel - prevTargetVel < -maxDeltaVel) targetVel = prevTargetVel - maxDeltaVel;
     prevTargetVel = targetVel;
 
-    // Heading correction: pursuit steering, or straight heading hold near end
+    // Heading correction: pursuit steering, or heading hold near end
     float hdgError;
     if (remaining > lookahead) {
-      // Normal pursuit: steer toward lookahead point
       hdgError = normalizeAngle(correctedHdg - currentHeading);
     } else {
-      // Final stretch: hold heading 0° via gyro (no pursuit)
       hdgError = normalizeAngle(0.0 - currentHeading);
+      if (!inHeadingHold) {
+        prevHdgError = hdgError;  // Reset D term on transition frame
+        inHeadingHold = true;
+      }
     }
     float hdgErrorRate = (hdgError - prevHdgError) / dt;
     float hdgPct = hdgError * HEADING_Kp + hdgErrorRate * HEADING_Kd;

@@ -31,7 +31,7 @@ from collections import deque
 TOTAL_DIST = 7000.0   # mm (7 m)
 C = 609.6              # mm (2 ft)
 R = 304.8              # mm (1 ft)
-D = 800.0              # mm (0.8 m)
+D = 850.0              # mm (0.85 m)
 K = math.pi / 6.0     # 30 deg
 
 sinK = math.sin(K)
@@ -121,7 +121,7 @@ def main():
 
     print(f"Connecting to {port} @ {baud}...")
     ser = serial.Serial(port, baud, timeout=0.05)
-    print(f"Connected. Ideal curve: T9={T9:.1f}mm, speed={T9/10:.1f}mm/s")
+    print(f"Connected. Ideal curve: T9={T9:.1f}mm, speed={T9/15:.1f}mm/s")
     print("Waiting for POS data...")
 
     # Pre-compute ideal curve
