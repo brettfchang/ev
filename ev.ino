@@ -566,8 +566,15 @@ void followCurve() {
     if (targetVel - prevTargetVel < -maxDeltaVel) targetVel = prevTargetVel - maxDeltaVel;
     prevTargetVel = targetVel;
 
-    // Heading correction: steer toward correctedHdg (PD)
-    float hdgError = normalizeAngle(correctedHdg - currentHeading);
+    // Heading correction: pursuit steering, or straight heading hold near end
+    float hdgError;
+    if (remaining > lookahead) {
+      // Normal pursuit: steer toward lookahead point
+      hdgError = normalizeAngle(correctedHdg - currentHeading);
+    } else {
+      // Final stretch: hold heading 0° via gyro (no pursuit)
+      hdgError = normalizeAngle(0.0 - currentHeading);
+    }
     float hdgErrorRate = (hdgError - prevHdgError) / dt;
     float hdgPct = hdgError * HEADING_Kp + hdgErrorRate * HEADING_Kd;
     prevHdgError = hdgError;
