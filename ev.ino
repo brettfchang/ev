@@ -53,10 +53,10 @@ const float MM_PER_COUNT = (PI * WHEEL_DIAMETER_MM) / (float)ENCODER_CPR;
 // Parameter t is arc length — constant speed means uniform t progression
 
 const float CURVE_TOTAL_DIST = 7000.0;   // Total horizontal extent (mm) — 7 m
-const float CURVE_TOTAL_TIME = 10.0;      // Target traverse time (seconds)
+const float CURVE_TOTAL_TIME = 6.5;      // Target traverse time (seconds)
 const float CURVE_C = 609.6;              // Flat top length (mm) — 2 ft
 const float CURVE_R = 304.8;              // Corner radius (mm) — 1 ft
-const float CURVE_D = 800.0;              // Bump height (mm) — 0.8 m
+const float CURVE_D = 850.0;              // Bump height (mm) — 0.85 m
 const float CURVE_K = PI / 6.0;           // Diagonal angle (30°)
 
 // Cross-track correction
@@ -79,7 +79,7 @@ const float POS_Kp = 2.0;
 const float POS_Ki = 0.15;
 const float POS_Kd = 0.75;
 const float POS_INTEGRAL_MAX = 1000.0;
-const float MAX_PWM_FOR_VEL = 230.0;     // PWM cap used to derive max velocity
+const float MAX_PWM_FOR_VEL = 255.0;     // PWM cap used to derive max velocity
 
 // Inner loop: Adaptive feedforward velocity control
 const float INITIAL_KFF = 0.41;
@@ -96,10 +96,10 @@ const float TURN_Kd = 0.5;           // Derivative damping for turns
 const float TURN_VELOCITY = 230.0;
 
 // Acceleration limit
-const float MAX_ACCEL = 500.0;           // mm/s^2
+const float MAX_ACCEL = 750.0;           // mm/s^2
 
 // Deceleration profile: caps velocity based on remaining distance
-const float DECEL_RATE = 400.0;          // mm/s^2 — lower = slower approach
+const float DECEL_RATE = 600.0;          // mm/s^2 — lower = slower approach
 
 // Tolerances
 const float HEADING_TOLERANCE = 2.0;     // degrees
@@ -488,15 +488,6 @@ void followCurve() {
     if (dt < 0.001) dt = 0.001;
     lastTime = now;
 
-    // Hard stop at target time
-    if (now - sequenceStartTime >= (unsigned long)(CURVE_TOTAL_TIME * 1000.0)) {
-      stopMotorsImmediate();
-      Serial.println("TIME REACHED - STOP");
-      Serial.print("Final pos: ("); Serial.print(actualX, 0);
-      Serial.print(", "); Serial.print(actualY, 0); Serial.println(")");
-      Serial.print("Dist traveled: "); Serial.println(distTraveled, 0);
-      return;
-    }
 
     // Read encoders
     noInterrupts();
@@ -614,7 +605,7 @@ void followCurve() {
     if (weightSum > 0) {
       float avgRatio = ratioSum / weightSum;
       kff += ADAPT_RATE * (avgRatio - kff);
-      kff = constrain(kff, 0.3, 2.0);
+      kff = constrain(kff, 0.15, 2.0);
     }
 
     logPositionCurve(distTraveled, curveX, curveY, crossTrack);
@@ -960,7 +951,7 @@ void f(float distanceMm) {
     if (weightSum > 0) {
       float avgRatio = ratioSum / weightSum;
       kff += ADAPT_RATE * (avgRatio - kff);
-      kff = constrain(kff, 0.3, 2.0);
+      kff = constrain(kff, 0.15, 2.0);
     }
 
     logPosition();
@@ -1128,7 +1119,7 @@ void b(float distanceMm) {
     if (weightSum > 0) {
       float avgRatio = ratioSum / weightSum;
       kff += ADAPT_RATE * (avgRatio - kff);
-      kff = constrain(kff, 0.3, 2.0);
+      kff = constrain(kff, 0.15, 2.0);
     }
 
     logPosition();
